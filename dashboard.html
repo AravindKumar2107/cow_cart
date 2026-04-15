@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CowKart | Premium Store</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    
+    <style>
+        /* GLOBAL */
+        :root { --primary: #2874f0; --accent: #ffc107; --bg: #f1f3f6; --text: #212121; --green: #66c61c; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg); color: var(--text); }
+        .hidden { display: none !important; }
+
+        /* LOADING */
+        #loader { display: flex; position: fixed; inset: 0; background: rgba(255,255,255,0.95); z-index: 9999; justify-content: center; align-items: center; flex-direction: column; color: var(--primary); }
+        .spinner { width: 40px; height: 40px; border: 4px solid #ddd; border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* PROGRESS TRACKER */
+        .progress-track { display: flex; justify-content: space-between; margin-top: 20px; position: relative; padding: 0 10px; }
+        .progress-track::before { content: ''; position: absolute; top: 15px; left: 10px; right: 10px; height: 3px; background: #e0e0e0; z-index: 0; }
+        .step { position: relative; z-index: 1; text-align: center; width: 25%; }
+        .step-icon { width: 30px; height: 30px; background: #e0e0e0; border-radius: 50%; margin: 0 auto 5px; display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; transition: 0.3s; }
+        .step.active .step-icon { background: var(--green); transform: scale(1.1); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .step-label { font-size: 10px; color: #888; font-weight: 500; }
+        .step.active .step-label { color: black; font-weight: 700; }
+
+        /* MODALS */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; display: none; align-items: center; justify-content: center; }
+        .modal-box { background: white; width: 95%; max-width: 500px; padding: 20px; border-radius: 8px; max-height: 90vh; overflow-y: auto; position: relative; }
+        .close-modal { position: absolute; right: 20px; top: 15px; font-size: 24px; cursor: pointer; color: #999; }
+
+        /* UI ELEMENTS */
+        .btn-primary { width: 100%; background: var(--accent); color: black; font-weight: 600; border: none; padding: 12px; border-radius: 4px; cursor: pointer; margin-top: 10px; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 4px; border: 1px solid #ddd; background: white; cursor: pointer; }
+        .form-input, .form-select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        
+        /* ADMIN TABLES */
+        .admin-table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; border:1px solid #eee; }
+        .admin-table th { background: #f8f9fa; padding: 10px; text-align: left; font-size: 12px; border-bottom:2px solid #eee; }
+        .admin-table td { padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; }
+        .role-select { padding: 5px; border-radius: 4px; border: 1px solid #ddd; background: #fff; cursor: pointer; }
+
+        /* RESPONSIVE UTILS */
+        .desktop-only { display: block; } .mobile-only { display: none; }
+        @media (max-width: 768px) { .desktop-only { display: none !important; } .mobile-only { display: block !important; } }
+
+        /* DESKTOP LAYOUT */
+        .d-navbar { background: var(--primary); height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 5%; color: white; position: sticky; top: 0; z-index: 1000; }
+        .d-container { max-width: 1300px; margin: 20px auto; padding: 0 15px; display: grid; grid-template-columns: 250px 1fr; gap: 20px; }
+        .d-sidebar { background: white; padding: 15px; border-radius: 4px; position: sticky; top: 84px; height: fit-content; }
+        .d-menu li { padding: 10px; cursor: pointer; border-radius: 4px; margin-bottom: 5px; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+        .d-menu li:hover, .d-menu li.active { background: #f0f7ff; color: var(--primary); font-weight: 600; }
+        .d-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+        .d-card { background: white; padding: 15px; border-radius: 4px; border: 1px solid #eee; display: flex; flex-direction: column; transition: 0.2s; }
+        .d-card:hover { box-shadow: 0 5px 15px rgba(0,0,0,0.1); transform: translateY(-2px); }
+        .d-card img { height: 150px; object-fit: contain; margin-bottom: 10px; }
+
+        /* MOBILE LAYOUT */
+        .m-header { background: linear-gradient(180deg, #6200ea 0%, #4500a8 100%); padding: 15px; color: white; border-radius: 0 0 20px 20px; }
+        .m-container { padding: 15px 15px 80px 15px; }
+        .m-banner { background: linear-gradient(90deg, #512da8, #673ab7); color: white; padding: 15px; border-radius: 15px; text-align: center; margin-bottom: 20px; position: relative; overflow: hidden; }
+        .banner-imgs { display: flex; justify-content: space-around; margin-top: 10px; }
+        .banner-img { width: 60px; height: 80px; background: white; border-radius: 8px; object-fit: contain; padding: 2px; }
+        .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .cat-item { text-align: center; font-size: 10px; }
+        .cat-box { height: 60px; border-radius: 12px; margin-bottom: 5px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        .m-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .m-card { background: white; padding: 10px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: relative; }
+        .m-card img { height: 100px; object-fit: contain; margin-bottom: 5px; }
+        .m-add-btn { position: absolute; bottom: 10px; right: 10px; width: 30px; height: 30px; background: white; border: 1px solid var(--primary); color: var(--primary); display: flex; align-items: center; justify-content: center; border-radius: 6px; }
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 10px; border-top: 1px solid #eee; z-index: 900; }
+        .nav-item { text-align: center; font-size: 10px; color: #888; }
+        .nav-item.active { color: var(--primary); font-weight: 600; }
+        .nav-item i { font-size: 20px; display: block; margin-bottom: 3px; }
+    </style>
+</head>
+<body>
+
+    <div id="loader"><div class="spinner"></div><br><span>Loading...</span></div>
+
+    <div class="desktop-only">
+        <nav class="d-navbar">
+            <div style="font-size:24px; font-weight:700; cursor:pointer" onclick="switchView('shop')">Cow<span style="color:#ffc107">Kart</span></div>
+            <div style="display:flex; gap:20px; cursor:pointer; font-weight:600;">
+                <div onclick="openProfileModal()"><i class="fa-solid fa-user"></i> <span id="dUser">User</span> (<span id="dRole">USER</span>)</div>
+                <div onclick="openCartModal()"><i class="fa-solid fa-cart-shopping"></i> Cart (<span id="dCartCount">0</span>)</div>
+            </div>
+        </nav>
+        <div class="d-container">
+            <aside class="d-sidebar">
+                <div style="font-size:11px; font-weight:700; color:#999; margin-bottom:10px;">MENU</div>
+                <ul class="d-menu">
+                    <li onclick="switchView('shop')" class="active" id="d-menu-shop"><i class="fa-solid fa-store"></i> Shop</li>
+                    <li onclick="switchView('orders')" id="d-menu-orders"><i class="fa-solid fa-box-open"></i> My Orders</li>
+                </ul>
+                <div id="admin-sidebar" class="hidden">
+                    <div style="font-size:11px; font-weight:700; color:#999; margin:20px 0 10px;">ADMIN</div>
+                    <ul class="d-menu">
+                        <li onclick="switchView('manage-orders')" id="d-menu-manage-orders"><i class="fa-solid fa-list-check"></i> Manage Orders</li>
+                        <li onclick="switchView('upload')" id="d-menu-upload"><i class="fa-solid fa-upload"></i> Upload Product</li>
+                        <li onclick="switchView('users')" id="d-menu-users" class="hidden"><i class="fa-solid fa-users"></i> Users DB</li>
+                    </ul>
+                </div>
+            </aside>
+            <main>
+                <div id="d-view-shop"><h2>Products</h2><div class="d-grid" id="desktopGrid"></div></div>
+                <div id="d-view-orders" class="hidden"><h2>Order History</h2><div id="desktopOrdersList"></div></div>
+                <div id="d-view-manage-orders" class="hidden"><h2>All Orders</h2><table class="admin-table" id="adminOrdersTable"><thead><tr><th>ID</th><th>User</th><th>Total</th><th>Status</th><th>Update</th></tr></thead><tbody></tbody></table></div>
+                <div id="d-view-upload" class="hidden">
+                    <h2>Upload Product</h2>
+                    <div style="max-width:400px; background:white; padding:20px; border:1px solid #eee;">
+                        <input type="text" class="form-input" id="upName" placeholder="Product Name">
+                        <input type="number" class="form-input" id="upPrice" placeholder="Price">
+                        <input type="text" class="form-input" id="upImg" placeholder="Image URL">
+                        <select class="form-select" id="upCat"><option>Milky</option><option>Ghee</option><option>Dung</option><option>Live</option><option>Beauty</option><option>Feed</option></select>
+                        <button class="btn-primary" onclick="uploadProduct()">Upload</button>
+                    </div>
+                </div>
+                <div id="d-view-users" class="hidden">
+                    <h2>User Database</h2>
+                    <table class="admin-table" id="adminUsersTable"><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Role</th><th>Edit</th></tr></thead><tbody></tbody></table>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="mobile-only">
+        <div class="m-header">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="font-size:20px; font-weight:700;">Cow<span>Kart</span></div>
+                <div style="font-size:20px; display:flex; gap:15px;">
+                    <i class="fa-regular fa-user" onclick="openProfileModal()"></i>
+                    <div onclick="openCartModal()" style="position:relative;"><i class="fa-solid fa-cart-shopping"></i><span id="mCartCount" style="position:absolute; top:-5px; right:-5px; font-size:10px; background:red; padding:2px 5px; border-radius:10px;">0</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="m-container">
+            <div id="m-view-shop">
+                <div class="m-banner"><h2>LIMITED OFFERS</h2><p>Fresh Farm Products</p></div>
+                <div class="cat-grid">
+                    <div class="cat-item" onclick="filterCategory('Milky')"><div class="cat-box" style="background:#e3f2fd; color:#1976d2;"><i class="fa-solid fa-glass-water"></i></div>Milky</div>
+                    <div class="cat-item" onclick="filterCategory('Ghee')"><div class="cat-box" style="background:#fff8e1; color:#fbc02d;"><i class="fa-solid fa-bottle-droplet"></i></div>Ghee</div>
+                    <div class="cat-item" onclick="filterCategory('Dung')"><div class="cat-box" style="background:#e8f5e9; color:#2e7d32;"><i class="fa-solid fa-leaf"></i></div>Dung</div>
+                    <div class="cat-item" onclick="filterCategory('Live')"><div class="cat-box" style="background:#f3e5f5; color:#7b1fa2;"><i class="fa-solid fa-cow"></i></div>Live</div>
+                    <div class="cat-item" onclick="filterCategory('Beauty')"><div class="cat-box" style="background:#fce4ec; color:#c2185b;"><i class="fa-solid fa-wand-magic-sparkles"></i></div>Beauty</div>
+                    <div class="cat-item" onclick="filterCategory('Feed')"><div class="cat-box" style="background:#efebe9; color:#5d4037;"><i class="fa-solid fa-wheat-awn"></i></div>Feed</div>
+                </div>
+                <div class="m-grid" id="mobileGrid"></div>
+            </div>
+            
+            <div id="m-view-orders" class="hidden"><h3>My Orders</h3><div id="mobileOrdersList"></div></div>
+            
+            <div id="m-view-manage-orders" class="hidden"><h3>All Orders</h3><div id="mAdminOrdersList"></div></div>
+            <div id="m-view-upload" class="hidden"><h3>Upload</h3><input type="text" class="form-input" id="mUpName" placeholder="Name"><input type="number" class="form-input" id="mUpPrice" placeholder="Price"><button class="btn-primary" onclick="uploadProduct()">Upload</button></div>
+            <div id="m-view-users" class="hidden"><h3>Users</h3><div id="mUserList"></div></div>
+        </div>
+        <nav class="bottom-nav">
+            <div class="nav-item active" id="nav-shop" onclick="switchView('shop')"><i class="fa-solid fa-house"></i> Home</div>
+            <div class="nav-item" id="nav-orders" onclick="switchView('orders')"><i class="fa-solid fa-box-open"></i> Orders</div>
+            <div class="nav-item hidden" id="nav-admin-m" onclick="openProfileModal()"><i class="fa-solid fa-lock"></i> Admin</div>
+        </nav>
+    </div>
+
+    
+    <div class="modal-overlay" id="cartModal">
+        <div class="modal-box">
+            <h3>Cart <span class="close-modal" onclick="closeModal('cartModal')">&times;</span></h3>
+            <div id="cartItemsContainer"></div>
+            <div style="margin-top:15px; font-weight:700;">Total: <span id="cartTotal">₹0</span></div>
+            <button class="btn-primary" onclick="placeOrder()">Checkout</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editUserModal">
+        <div class="modal-box">
+            <h3>Edit User <span class="close-modal" onclick="closeModal('editUserModal')">&times;</span></h3>
+            <input type="hidden" id="editUserEmail">
+            <label class="form-label">Name</label>
+            <input type="text" id="editUserName" class="form-input">
+            <label class="form-label">Mobile</label>
+            <input type="text" id="editUserMobile" class="form-input">
+            <label class="form-label">Role</label>
+            <select id="editUserRole" class="form-select">
+                <option value="user">User</option>
+                <option value="employee">Employee</option>
+                <option value="manager">Manager</option>
+                <option value="admin">Admin</option>
+                <option value="director">Director</option>
+            </select>
+            <button class="btn-primary" onclick="submitUserEdit()">Save Changes</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="profileModal">
+        <div class="modal-box" style="text-align:center;">
+            <h3>Profile <span class="close-modal" onclick="closeModal('profileModal')">&times;</span></h3>
+            <h4 id="pName">User</h4>
+            <p id="pRole" style="color:#666; margin-bottom:20px; text-transform:uppercase;">USER</p>
+            <div id="m-admin-links" class="hidden" style="margin-bottom:15px;">
+                <button class="btn-primary" style="background:#e3f2fd; color:#1976d2;" onclick="switchView('manage-orders'); closeModal('profileModal')">Manage Orders</button>
+                <button class="btn-primary" style="background:#e3f2fd; color:#1976d2;" onclick="switchView('upload'); closeModal('profileModal')">Upload</button>
+                <button id="m-btn-users" class="btn-primary hidden" style="background:#fff3e0; color:#e65100;" onclick="switchView('users'); closeModal('profileModal')">User Database</button>
+            </div>
+            <button class="btn-primary" style="background:white; border:1px solid #d32f2f; color:#d32f2f;" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <script>
+        // CONFIG
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzA6N5s4Krs1S9EYm-n0mJseWwk0Eo3RL0sKyRnbOB5bIW--sWsAMdYVYfT-337Qxfp/exec"; 
+        
+        let allProducts = [], cart = [];
+        let currentRole = localStorage.getItem("role") || "user";
+        let userEmail = localStorage.getItem("userEmail") || "";
+        let userMobile = localStorage.getItem("userMobile") || "";
+
+        window.onload = function() {
+            if(!localStorage.getItem("username")) { window.location.href = "login.html"; return; }
+            verifyRoleAndLoad(); 
+        };
+
+        function verifyRoleAndLoad() {
+            document.getElementById('loader').style.display='flex';
+            fetch(SCRIPT_URL + "?action=getMyRole&email=" + userEmail + "&mobile=" + userMobile)
+            .then(r => r.json()).then(d => {
+                if(d.role) { currentRole = d.role.toLowerCase(); localStorage.setItem("role", currentRole); }
+                setupUI(); fetchProducts();
+            }).catch(e => { setupUI(); fetchProducts(); });
+        }
+
+        function setupUI() {
+            document.getElementById('dUser').innerText = localStorage.getItem("username").split(" ")[0];
+            document.getElementById('pName').innerText = localStorage.getItem("username");
+            document.getElementById('dRole').innerText = currentRole.toUpperCase();
+            document.getElementById('pRole').innerText = currentRole.toUpperCase();
+
+            const isAdminOrStaff = ['admin','manager','employee','director'].includes(currentRole);
+            const isAdmin = currentRole === 'admin' || currentRole === 'director';
+
+            if(isAdminOrStaff) {
+                document.getElementById('admin-sidebar').classList.remove('hidden');
+                document.getElementById('nav-admin-m').classList.remove('hidden');
+                document.getElementById('m-admin-links').classList.remove('hidden');
+            }
+            if(isAdmin) {
+                document.getElementById('d-menu-users').classList.remove('hidden');
+                document.getElementById('m-btn-users').classList.remove('hidden');
+            }
+        }
+
+        function fetchProducts() {
+            fetch(SCRIPT_URL + "?action=getProducts").then(r=>r.json()).then(d=>{
+                document.getElementById('loader').style.display='none';
+                if(Array.isArray(d)) { allProducts = d.reverse(); renderShop(allProducts); }
+            });
+        }
+
+        function fetchOrders() {
+            let url = SCRIPT_URL + "?action=getOrders";
+            // Important Fix: If user/emp, assume filtering by mobile in backend unless Admin override needed.
+            // But here logic is: If you are just a "User", send your mobile.
+            // If you are Admin/Manager/Employee viewing "Manage Orders", fetch ALL (handled by empty mobile param in script).
+            // But if you are Admin viewing "My Orders", you might want your own. 
+            // For simplicity in this logic: 
+            // - "My Orders" view -> Always send mobile
+            // - "Manage Orders" view -> Send nothing (get all)
+            
+            // This function is generic, so let's default to user's orders unless called by admin panel logic
+            // We will split render logic. 
+            
+            // Check context based on current visible view? No, messy.
+            // Let's just fetch My Orders here.
+            fetch(SCRIPT_URL + "?action=getOrders&mobile=" + userMobile).then(r=>r.json()).then(d=>{
+                renderOrders(d);
+            });
+        }
+        
+        function fetchAdminOrders() {
+             fetch(SCRIPT_URL + "?action=getOrders").then(r=>r.json()).then(d=>{
+                renderAdminOrders(d);
+            });
+        }
+
+        function fetchUsers() {
+            document.getElementById('loader').style.display='flex';
+            fetch(SCRIPT_URL + "?action=getUsers").then(r=>r.json()).then(d=>{
+                document.getElementById('loader').style.display='none';
+                renderUserDB(d);
+            });
+        }
+
+        // RENDERERS
+        function renderShop(data) {
+            const dGrid = document.getElementById('desktopGrid');
+            const mGrid = document.getElementById('mobileGrid');
+            dGrid.innerHTML = ""; mGrid.innerHTML = "";
+            data.forEach(p => {
+                const img = p.url || "https://via.placeholder.com/150";
+                const safeName = p.name ? p.name.replace(/'/g, "\\'") : "Item";
+                dGrid.innerHTML += `<div class="d-card"><img src="${img}" style="width:100%; height:150px; object-fit:contain;"><div style="font-weight:600;">${p.name}</div><div>₹${p.price}</div><button class="btn-primary" onclick="addToCart('${safeName}', ${p.price}, '${img}')" style="margin-top:auto; padding:8px;">Add</button></div>`;
+                mGrid.innerHTML += `<div class="m-card"><img src="${img}" style="width:100%; height:100px; object-fit:contain;"><div style="font-size:13px;">${p.name}</div><div style="font-weight:700;">₹${p.price}</div><div class="m-add-btn" onclick="addToCart('${safeName}', ${p.price}, '${img}')">+</div></div>`;
+            });
+        }
+
+        function renderOrders(orders) {
+            const list = orders.length ? orders.map(o => {
+                const steps = ['Ordered', 'In Transit', 'Out for Delivery', 'Delivered'];
+                let activeIdx = 0;
+                // Fuzzy match status
+                if(o.status.toLowerCase().includes("transit")) activeIdx=1;
+                else if(o.status.toLowerCase().includes("out")) activeIdx=2;
+                else if(o.status.toLowerCase().includes("delivered")) activeIdx=3;
+
+                let trackHTML = `<div class="progress-track">`;
+                steps.forEach((s, i) => {
+                    let activeClass = i <= activeIdx ? 'active' : '';
+                    trackHTML += `<div class="step ${activeClass}">
+                        <div class="step-icon"><i class="fa-solid fa-check"></i></div>
+                        <div class="step-label">${s}</div>
+                    </div>`;
+                });
+                trackHTML += `</div>`;
+
+                return `<div style="padding:15px; border:1px solid #eee; margin-bottom:10px; border-radius:8px; background:white;">
+                    <div style="display:flex; justify-content:space-between; font-weight:bold;"><span>${o.id}</span><span>₹${o.total}</span></div>
+                    <small style="color:#888;">${o.date}</small>
+                    ${trackHTML}
+                </div>`;
+            }).join('') : '<div style="text-align:center; padding:20px;">No Orders</div>';
+            
+            document.getElementById('desktopOrdersList').innerHTML = list;
+            document.getElementById('mobileOrdersList').innerHTML = list;
+        }
+
+        function renderAdminOrders(orders) {
+            const tbody = document.querySelector('#adminOrdersTable tbody');
+            const mList = document.getElementById('mAdminOrdersList');
+            tbody.innerHTML = ""; mList.innerHTML = "";
+
+            orders.forEach(o => {
+                const options = ['Ordered', 'In Transit', 'Out for Delivery', 'Delivered']
+                    .map(s => `<option value="${s}" ${o.status===s?'selected':''}>${s}</option>`).join('');
+                
+                const select = `<select class="role-select" onchange="updateOrderStatus('${o.id}', this.value)">${options}</select>`;
+                
+                tbody.innerHTML += `<tr><td>${o.id}</td><td>${o.name}<br><small>${o.mobile}</small></td><td>₹${o.total}</td><td>${o.status}</td><td>${select}</td></tr>`;
+                mList.innerHTML += `<div style="background:white; padding:10px; margin-bottom:5px; border-bottom:1px solid #eee;"><b>${o.id}</b> (${o.name})<br>Total: ₹${o.total}<br>Status: ${select}</div>`;
+            });
+        }
+
+        function renderUserDB(users) {
+            let html = ""; let mobHtml = "";
+            users.forEach(u => {
+                const isMe = u.email === userEmail;
+                const userStr = encodeURIComponent(JSON.stringify(u));
+                const btn = `<button class="btn-sm" onclick="openEditUserModal('${userStr}')" ${isMe?'disabled':''}>Edit</button>`;
+                html += `<tr><td>${u.name}</td><td>${u.email}</td><td>${u.mobile}</td><td><span class="role-badge">${u.role}</span></td><td>${btn}</td></tr>`;
+                mobHtml += `<div style="background:white; padding:10px; margin-bottom:5px; border-bottom:1px solid #eee;"><b>${u.name}</b><br>${u.role}<br>${btn}</div>`;
+            });
+            document.querySelector('#adminUsersTable tbody').innerHTML = html;
+            document.getElementById('mUserList').innerHTML = mobHtml;
+        }
+
+        function openEditUserModal(userStr) {
+            const u = JSON.parse(decodeURIComponent(userStr));
+            document.getElementById('editUserEmail').value = u.email;
+            document.getElementById('editUserName').value = u.name;
+            document.getElementById('editUserMobile').value = u.mobile;
+            document.getElementById('editUserRole').value = u.role.toLowerCase();
+            document.getElementById('editUserModal').style.display = 'flex';
+        }
+
+        function submitUserEdit() {
+            const email = document.getElementById('editUserEmail').value;
+            const name = document.getElementById('editUserName').value;
+            const mobile = document.getElementById('editUserMobile').value;
+            const role = document.getElementById('editUserRole').value;
+
+            document.getElementById('loader').style.display='flex';
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'updateUserDetails', targetEmail: email, newName: name, newMobile: mobile, newRole: role })
+            }).then(r=>r.json()).then(d=>{
+                document.getElementById('loader').style.display='none';
+                if(d.status==='success'){ alert("User Updated"); closeModal('editUserModal'); fetchUsers(); }
+            });
+        }
+
+        function updateOrderStatus(id, status) {
+            document.getElementById('loader').style.display='flex';
+            fetch(SCRIPT_URL, { method:'POST', body:JSON.stringify({action:'updateOrderStatus', orderId:id, newStatus:status}) })
+            .then(r=>r.json()).then(d=>{
+                document.getElementById('loader').style.display='none';
+                if(d.status==='success') alert("Status Updated");
+            });
+        }
+
+        function addToCart(n,p,i){ cart.push({name:n,price:p,img:i}); document.getElementById('dCartCount').innerText=cart.length; document.getElementById('mCartCount').innerText=cart.length; }
+        function openCartModal(){ 
+            const c=document.getElementById('cartItemsContainer'); c.innerHTML=""; let t=0;
+            cart.forEach((i,x)=>{ t+=parseInt(i.price); c.innerHTML+=`<div class="cart-item"><img src="${i.img}" class="cart-img"><div><b>${i.name}</b><br>₹${i.price}</div><div style="color:red; cursor:pointer;" onclick="cart.splice(${x},1);openCartModal()">Remove</div></div>`; });
+            document.getElementById('cartTotal').innerText="₹"+t; document.getElementById('cartModal').style.display='flex'; 
+        }
+        function placeOrder(){
+            if(cart.length==0) return alert("Empty");
+            const total = document.getElementById('cartTotal').innerText.replace('₹','');
+            const items = cart.map(i => i.name).join(", ");
+            document.getElementById('loader').style.display='flex';
+            fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'placeOrder', name: localStorage.getItem("username"), mobile: userMobile, total: total, items: items }) }).then(r=>r.json()).then(d=>{
+                document.getElementById('loader').style.display='none';
+                if(d.status==='success') { alert("Order Placed!"); cart=[]; closeModal('cartModal'); switchView('orders'); }
+            });
+        }
+        
+        function uploadProduct(){
+            const isMob = window.innerWidth < 769;
+            const pre = isMob ? 'mUp' : 'up';
+            const n = document.getElementById(pre+'Name').value;
+            const p = document.getElementById(pre+'Price').value;
+            const c = document.getElementById(pre+'Cat') ? document.getElementById(pre+'Cat').value : 'Milky';
+            if(!n) return alert("Enter Name");
+            document.getElementById('loader').style.display='flex';
+            fetch(SCRIPT_URL, { method:'POST', body:JSON.stringify({action:'uploadProduct', name:n, price:p, category:c, url:""}) }).then(r=>r.json()).then(d=>{
+                document.getElementById('loader').style.display='none'; alert("Uploaded"); switchView('shop'); fetchProducts();
+            });
+        }
+
+        function switchView(v){
+            ['shop','orders','upload','users','manage-orders'].forEach(x => {
+                if(document.getElementById('d-view-'+x)) document.getElementById('d-view-'+x).classList.add('hidden');
+                if(document.getElementById('d-menu-'+x)) document.getElementById('d-menu-'+x).classList.remove('active');
+                if(document.getElementById('m-view-'+x)) document.getElementById('m-view-'+x).classList.add('hidden');
+                if(document.getElementById('nav-'+x)) document.getElementById('nav-'+x).classList.remove('active');
+            });
+            if(document.getElementById('d-view-'+v)) document.getElementById('d-view-'+v).classList.remove('hidden');
+            if(document.getElementById('d-menu-'+v)) document.getElementById('d-menu-'+v).classList.add('active');
+            if(document.getElementById('m-view-'+v)) document.getElementById('m-view-'+v).classList.remove('hidden');
+            if(document.getElementById('nav-'+v)) document.getElementById('nav-'+v).classList.add('active');
+            if(v==='orders') fetchOrders();
+            if(v==='users') fetchUsers();
+            if(v==='manage-orders') fetchAdminOrders(); 
+            window.scrollTo(0,0);
+        }
+        function filterCategory(c){ renderShop(allProducts.filter(p=>p.category===c || p.name.includes(c))); switchView('shop'); }
+        function openProfileModal(){ document.getElementById('profileModal').style.display='flex'; }
+        function closeModal(i){ document.getElementById(i).style.display='none'; }
+        function logout(){ localStorage.clear(); window.location.href="login.html"; }
+    </script>
+</body>
+</html>
